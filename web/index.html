@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>میز خبر طلا و نقره | Gold News Desk</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">Au</div>
+      <div>
+        <div class="brand-title">میز خبر طلا و نقره</div>
+        <div class="brand-sub">Gold &amp; Silver News Desk</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="date" id="today">—</div>
+      <div class="pill" id="status-pill">در حال دریافت…</div>
+      <button class="btn" id="refresh">به‌روزرسانی</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <main class="layout">
+    <div class="col-main" id="main">
+      <div class="card placeholder">در حال خواندن خبرها…</div>
+    </div>
+    <aside class="col-side" id="side"></aside>
+  </main>
+
+  <footer class="foot">
+    تحلیل خودکار از تیتر خبرها است، نه توصیه معاملاتی. قیمت‌ها فقط برای زمینه است.
+    <span class="dim"> · به‌روزرسانی خودکار هر ۵ دقیقه</span>
+    <span id="stamp" class="dim"></span>
+  </footer>
+</div>
+<div id="toast" class="toast"></div>
+<script type="module" src="/assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+"""FastAPI server: one JSON snapshot for the dashboard."""
+from __future__ import annotations
+
+import json
+import os
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import brief, jalali, market, score, sources, store, telegram
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web"
+DATA = ROOT / "data"
+CACHE_SECONDS = 300
+
+app = FastAPI(title="Gold News Desk", version="0.1")
+_lock = threading.Lock()
+_state: dict = {"at": None, "payload": None}
+
+
+def next_event() -> dict | None:
+    try:
+        rows = json.loads((DATA / "calendar.json").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    now = datetime.now().astimezone()
+    best = None
+    for row in rows:
+        try:
+            dt = datetime.fromisoformat(row["date"])
+        except Exception:
+            continue
+        if dt.tzinfo is None:
+            dt = dt.astimezone()
+        if dt < now:
+            continue
+        if best is None or dt < best[0]:
+            best = (dt, row)
+    if not best:
+        return None
+    dt, row = best
+    minutes = int((dt - now).total_seconds() // 60)
+    if minutes < 48 * 60:
+        left = f"{jalali.fa(minutes // 60)} ساعت و {jalali.fa(minutes % 60)} دقیقه دیگر"
+    else:
+        left = f"{jalali.fa(minutes // 1440)} روز دیگر"
+    return {"title": row.get("title", ""), "date": dt.isoformat(),
+            "when_fa": f"{jalali.stamp(dt)} · {left}",
+            "importance": row.get("importance", "متوسط"),
+            "source": row.get("source", ""),
+            "sample": bool(row.get("sample")), "minutes": minutes}
+
+
+def build_snapshot() -> dict:
+    items, online, note = sources.collect()
+    now = datetime.now(timezone.utc)
+    scored = [score.enrich(it, now) for it in items]
+    items = [it for it in scored if it["relevant"]]
+    dropped = len(scored) - len(items)
+
+    new_items = store.record(items)
+    vol = store.volume()
+    clusters = score.cluster(items)
+    market_data = market.snapshot() if online else None
+    event = next_event()
+    summary = brief.build(items, clusters, market_data, event, vol)
+
+    items_sorted = sorted(items, key=lambda i: -i["impact"])
+    return {
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "online": online,
+        "source_note": note,
+        "new_count": new_items,
+        "dropped": dropped,
+        "items": items_sorted[:80],
+        "clusters": [{**{k: v for k, v in c.items() if k != "items"},
+                      "items": c["items"][:5]} for c in clusters[:8]],
+        "brief": summary,
+        "market": market_data,
+        "event": event,
+        "volume": vol,
+        "counts": {
+            "total": len(items),
+            "important": sum(1 for i in items if i["impact"] >= 65),
+            "gold_related": sum(1 for i in items if i["weights"]["gold"] >= 0.45),
+            "silver_related": sum(1 for i in items if i["weights"]["silver"] >= 0.45),
+        },
+    }
+
+
+def get_snapshot(force: bool = False) -> dict:
+    with _lock:
+        at = _state.get("at")
+        fresh = at and (datetime.now(timezone.utc) - at).total_seconds() < CACHE_SECONDS
+        if _state["payload"] and fresh and not force:
+            return _state["payload"]
+        payload = build_snapshot()
+        _state["at"] = datetime.now(timezone.utc)
+        _state["payload"] = payload
+        return payload
+
+
+@app.get("/api/dashboard")
+def dashboard(refresh: int = 0):
+    return get_snapshot(force=bool(refresh))
+
+
+@app.get("/api/telegram")
+def telegram_preview():
+    """The morning text, ready to copy or send."""
+    snapshot = get_snapshot()
+    return {"text": telegram.compose(snapshot, html=False),
+            "configured": telegram.configured()}
+
+
+@app.post("/api/telegram/send")
+def telegram_send():
+    return telegram.send(telegram.compose(get_snapshot(), html=True))
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "items": (_state.get("payload") or {}).get("counts", {}).get("total", 0)}
+
+
+app.mount("/assets", StaticFiles(directory=str(WEB)), name="assets")
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", 8430)))

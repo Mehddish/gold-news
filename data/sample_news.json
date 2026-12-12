@@ -1,0 +1,16 @@
+[
+  {"title": "Gold steadies near record high as traders await Fed decision", "url": "https://example.com/gold-fed", "source": "Reuters", "hours_ago": 2, "summary": "Bullion held gains while the dollar eased. Investors wait for the rate decision."},
+  {"title": "Fed officials signal patience on rate cuts as inflation cools slowly", "url": "https://example.com/fed-patience", "source": "Bloomberg", "hours_ago": 4, "summary": "Hawkish comments pushed treasury yields higher."},
+  {"title": "Dollar index slips for a third session, lifting bullion demand", "url": "https://example.com/dollar-slips", "source": "Reuters", "hours_ago": 5, "summary": ""},
+  {"title": "Central banks added 60 tonnes of gold to reserves in November", "url": "https://example.com/cb-buying", "source": "World Gold Council", "hours_ago": 7, "summary": "Official sector demand stays strong for a fourth month."},
+  {"title": "Silver deficit widens as solar demand stays strong", "url": "https://example.com/silver-deficit", "source": "Mining.com", "hours_ago": 6, "summary": "Industrial demand for silver rose 8% year on year."},
+  {"title": "Gold ETFs post first weekly inflows in a month", "url": "https://example.com/etf-inflows", "source": "Kitco", "hours_ago": 9, "summary": ""},
+  {"title": "Middle East tensions lift safe-haven bids for gold", "url": "https://example.com/tensions", "source": "AP", "hours_ago": 3, "summary": "Investors moved to havens after the attack."},
+  {"title": "US payrolls beat forecasts, pressuring gold prices", "url": "https://example.com/payrolls", "source": "CNBC", "hours_ago": 11, "summary": "Strong jobs data keeps the Fed cautious."},
+  {"title": "China jewellery demand recovers ahead of Lunar New Year", "url": "https://example.com/china-demand", "source": "Reuters", "hours_ago": 13, "summary": ""},
+  {"title": "Silver rallies as copper and industrial metals climb", "url": "https://example.com/silver-rally", "source": "FXStreet", "hours_ago": 8, "summary": ""},
+  {"title": "Treasury yields rise after hawkish Fed minutes", "url": "https://example.com/yields", "source": "Bloomberg", "hours_ago": 15, "summary": "Minutes showed concern about sticky inflation."},
+  {"title": "Gold profit-taking trims weekly gain", "url": "https://example.com/profit-taking", "source": "MarketWatch", "hours_ago": 18, "summary": ""},
+  {"title": "India raises gold import duty, dealers report weak demand", "url": "https://example.com/india-duty", "source": "Reuters", "hours_ago": 20, "summary": "Local prices jumped and buyers stayed away."},
+  {"title": "Output falls at top silver producer after mine accident", "url": "https://example.com/mine", "source": "Mining.com", "hours_ago": 22, "summary": "Supply from the mine dropped 12% this quarter."}
+]
