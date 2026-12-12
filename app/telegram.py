@@ -52,103 +52,60 @@ def compose(snapshot: dict, html: bool = True) -> str:
     except Exception:
         made = datetime.now().astimezone()
 
+    rule = "━━━━━━━━━━━━━━"
+
+    def section(title: str) -> None:
+        lines.append("")
+        lines.append(rule)
+        lines.append(bold(title))
+
     lines: list[str] = []
-    lines.append(bold("میز خبر طلا و نقره · خلاصه صبح"))
-    lines.append(f"{jalali.stamp(made)}")
+    lines.append(bold("🥇 میز خبر طلا و نقره"))
+    lines.append(italic(jalali.stamp(made)))
 
     if brief.get("headline"):
-        lines.append("")
-        lines.append(bold("خلاصه"))
+        section("📌 خلاصه")
         lines.append(esc(brief["headline"]))
         for row in (brief.get("lines") or [])[:4]:
             lines.append("• " + esc(row))
 
-    lines.append("")
-    lines.append(bold("فشار خبرها"))
-    lines.append(f"طلا: {esc(pressure.get('gold_label', '—'))} "
+    section("📊 فشار خبرها")
+    lines.append(f"🟡 طلا: {esc(pressure.get('gold_label', '—'))} "
                  f"({jalali.fa(abs(pressure.get('gold', 0)))} از ۱۰۰)")
-    lines.append(f"نقره: {esc(pressure.get('silver_label', '—'))} "
+    lines.append(f"⚪️ نقره: {esc(pressure.get('silver_label', '—'))} "
                  f"({jalali.fa(abs(pressure.get('silver', 0)))} از ۱۰۰)")
-    lines.append(f"{jalali.fa(counts.get('total', 0))} خبر بررسی شد؛ "
+    lines.append(f"📰 {jalali.fa(counts.get('total', 0))} خبر بررسی شد؛ "
                  f"{jalali.fa(counts.get('important', 0))} خبر با اثر بالا.")
 
     if clusters:
-        lines.append("")
-        lines.append(bold("محرک‌های اصلی"))
+        section("🔥 محرک‌های اصلی")
         for i, c in enumerate(clusters[:3], 1):
             item = (c.get("items") or [{}])[0]
             lines.append(f"{jalali.fa(i)}. "
                          + link(item.get("url"), c.get("title", ""))
-                         + f" (اثر {jalali.fa(c.get('impact', 0))})")
+                         + "\n" + italic(f"اثر {jalali.fa(c.get('impact', 0))}"))
 
     gold, silver = market.get("gold"), market.get("silver")
     if gold or silver:
-        lines.append("")
-        lines.append(bold("بازار"))
+        section("💵 بازار")
         if gold:
             ch = gold.get("change")
             side = ("کاهش " if ch is not None and ch < 0 else "رشد " if ch else "")
             pct = f" ({side}{jalali.fa(round(abs(ch), 2))}٪)" if ch is not None else ""
-            lines.append(f"انس طلا: {jalali.fa(gold['price'])} دلار{pct}")
+            lines.append(f"🟡 انس طلا: {jalali.fa(gold['price'])} دلار{pct}")
         if silver:
-            lines.append(f"انس نقره: {jalali.fa(silver['price'])} دلار")
+            lines.append(f"⚪️ انس نقره: {jalali.fa(silver['price'])} دلار")
         if market.get("ratio"):
-            lines.append(f"نسبت طلا به نقره: {jalali.fa(market['ratio'])}")
+            lines.append(f"⚖️ نسبت طلا به نقره: {jalali.fa(market['ratio'])}")
 
     if event:
-        lines.append("")
-        lines.append(bold("رویداد بعدی"))
+        section("📅 رویداد بعدی")
         lines.append(esc(event.get("title", "")))
         lines.append(esc(event.get("when_fa", "")))
 
     lines.append("")
     lines.append(italic("تحلیل خودکار از تیتر خبرها است، نه توصیه معاملاتی."))
 
-    text = "\n".join(lines)
-    return text if len(text) <= MAX_CHARS else text[:MAX_CHARS - 1] + "…"
-
-
-def quick(snapshot: dict, html: bool = True) -> str:
-    """Short update for a channel message: a few lines, not the full brief."""
-    esc = _esc if html else (lambda t: str(t or ""))
-    bold = (lambda t: f"<b>{t}</b>") if html else str
-
-    def link(url, title) -> str:
-        if not url:
-            return esc(title)
-        if html:
-            return f'<a href="{_esc(url)}">{_esc(title)}</a>'
-        return f"{title}\n{url}"
-
-    brief = snapshot.get("brief") or {}
-    market = snapshot.get("market") or {}
-    pressure = brief.get("pressure") or {}
-    try:
-        made = datetime.fromisoformat(snapshot["generated_at"])
-    except Exception:
-        made = datetime.now().astimezone()
-
-    lines = [bold("به‌روزرسانی میز خبر"), jalali.stamp(made)]
-    if brief.get("headline"):
-        lines.append("")
-        lines.append(esc(brief["headline"]))
-    top = [c for c in (snapshot.get("clusters") or [])[:3]]
-    if top:
-        lines.append("")
-        for i, c in enumerate(top, 1):
-            item = (c.get("items") or [{}])[0]
-            lines.append(f"{jalali.fa(i)}. " + link(item.get("url"), c.get("title", ""))
-                         + f" (اثر {jalali.fa(c.get('impact', 0))})")
-    gold, silver = market.get("gold"), market.get("silver")
-    if gold or silver:
-        lines.append("")
-        if gold:
-            lines.append(f"طلا: {jalali.fa(gold['price'])} دلار")
-        if silver:
-            lines.append(f"نقره: {jalali.fa(silver['price'])} دلار")
-    lines.append("")
-    lines.append(f"فشار خبرها — طلا: {esc(pressure.get('gold_label', '—'))} / "
-                 f"نقره: {esc(pressure.get('silver_label', '—'))}")
     text = "\n".join(lines)
     return text if len(text) <= MAX_CHARS else text[:MAX_CHARS - 1] + "…"
 

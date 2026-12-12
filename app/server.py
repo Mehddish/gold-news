@@ -155,7 +155,7 @@ def _reply_to_channel(message: dict) -> None:
         return
     try:
         snapshot = get_snapshot(force=True)
-        telegram.send(telegram.quick(snapshot), chat=str(chat_id),
+        telegram.send(telegram.compose(snapshot, html=True), chat=str(chat_id),
                       reply_to=message.get("message_id"))
     except Exception:
         pass
