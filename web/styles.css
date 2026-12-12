@@ -83,6 +83,7 @@ body {
 
 /* ---------------------------------------------------------------- layout */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+.layout > * { min-width: 0; }
 .card {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 16px 18px; margin-bottom: 14px;
@@ -160,7 +161,7 @@ td .why { color: var(--dim); font-size: 11px; margin-top: 2px; }
 .toast.err { border-color: rgba(224, 86, 79, .5); color: #ffb3ae; }
 
 @media (max-width: 1000px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
   .tiles { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 560px) {

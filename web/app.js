@@ -184,8 +184,9 @@ function trackCard(t) {
   if (!t.ready) {
     return `<section class="card side-card">
       <h4>سنجش دقت</h4>
-      <div class="kv"><span>روز ثبت‌شده</span><span>${fa(t.days ?? 0)}</span></div>
-      <div class="dim" style="font-size:11.5px;line-height:1.8">${esc(t.note || "در حال جمع‌آوری نمره‌ها.")}</div>
+      <div class="kv"><span>روز ثبت‌شده</span><span>${fa(t.days ?? 0)} از ۳</span></div>
+      <div class="kv"><span>خبر ثبت‌شده</span><span>${fa(t.signals ?? 0)}</span></div>
+      <div class="dim" style="font-size:11.5px;line-height:1.8">${fa(t.note || "در حال جمع‌آوری نمره‌ها.")}</div>
     </section>`;
   }
   return `<section class="card side-card">
@@ -195,7 +196,7 @@ function trackCard(t) {
     <div class="kv"><span>جهت درست نقره</span><span>${pct(s.rate)} از ${fa(s.judged ?? 0)}</span></div>
     <div class="kv"><span>فشار روزانه</span><span>${pct(p.rate)} از ${fa(p.judged ?? 0)} روز</span></div>
     <div class="kv"><span>همبستگی فشار و حرکت</span><span class="ltr">${p.corr_gold == null ? "—" : fa(p.corr_gold)}</span></div>
-    <div class="note">${esc(t.note || "")}</div>
+    <div class="note">${fa(t.note || "")}</div>
     <a class="note" href="/api/track" target="_blank" rel="noopener">داده خام سنجش</a>
   </section>`;
 }
