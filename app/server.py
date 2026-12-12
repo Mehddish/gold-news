@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import threading
-from datetime import datetime, timezone
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import brief, jalali, market, score, sources, store, telegram
@@ -17,10 +19,33 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 DATA = ROOT / "data"
 CACHE_SECONDS = 300
+TEHRAN = timezone(timedelta(hours=3, minutes=30))
 
-app = FastAPI(title="Gold News Desk", version="0.1")
 _lock = threading.Lock()
-_state: dict = {"at": None, "payload": None}
+_state: dict = {"at": None, "payload": None, "morning_day": None}
+_webhook_secret = ""
+
+
+def _register_webhook() -> None:
+    """On Render, tell Telegram to push channel messages here. No env needed."""
+    global _webhook_secret
+    token, _ = telegram.credentials()
+    base = (os.environ.get("PUBLIC_URL")
+            or os.environ.get("RENDER_EXTERNAL_URL") or "").strip()
+    if not token or not base:
+        return
+    _webhook_secret = (os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+                       or secrets.token_hex(16))
+    telegram.set_webhook(base.rstrip("/") + "/api/telegram/webhook", _webhook_secret)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    threading.Thread(target=_register_webhook, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Gold News Desk", version="0.1", lifespan=lifespan)
 
 
 def next_event() -> dict | None:
@@ -121,6 +146,51 @@ def telegram_preview():
 @app.post("/api/telegram/send")
 def telegram_send():
     return telegram.send(telegram.compose(get_snapshot(), html=True))
+
+
+def _reply_to_channel(message: dict) -> None:
+    """Someone wrote in the channel: refresh the news, then post a short update."""
+    chat_id = (message.get("chat") or {}).get("id")
+    if not chat_id:
+        return
+    try:
+        snapshot = get_snapshot(force=True)
+        telegram.send(telegram.quick(snapshot), chat=str(chat_id),
+                      reply_to=message.get("message_id"))
+    except Exception:
+        pass
+
+
+@app.post("/api/telegram/webhook")
+async def telegram_webhook(request: Request):
+    """Telegram pushes messages here. Refresh on any human channel message."""
+    if _webhook_secret:
+        given = request.headers.get("x-telegram-bot-api-secret-token", "")
+        if given != _webhook_secret:
+            return JSONResponse({"ok": False}, status_code=403)
+    try:
+        update = await request.json()
+    except Exception:
+        return {"ok": True}
+    message = update.get("channel_post") or update.get("message") or {}
+    sender = message.get("from") or {}
+    if message.get("text") and not sender.get("is_bot"):
+        threading.Thread(target=_reply_to_channel, args=(message,), daemon=True).start()
+    return {"ok": True}
+
+
+@app.get("/api/cron/morning")
+def cron_morning():
+    """Call once a day at 08:00 Tehran time. Sends at most one digest per day."""
+    today = datetime.now(TEHRAN).date().isoformat()
+    with _lock:
+        if _state.get("morning_day") == today:
+            return {"ok": True, "skipped": True, "note": "امروز قبلاً ارسال شده است."}
+    result = telegram.send(telegram.compose(get_snapshot(force=True), html=True))
+    if result.get("ok"):
+        with _lock:
+            _state["morning_day"] = today
+    return result
 
 
 @app.get("/api/health")
