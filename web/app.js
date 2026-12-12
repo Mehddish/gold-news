@@ -163,6 +163,8 @@ function renderSide(d) {
       <div class="kv"><span>خبر تازه در این بارگذاری</span><span>${fa(d.new_count ?? 0)}</span></div>
     </section>
 
+    ${trackCard(d.track)}
+
     <section class="card side-card">
       <h4>روش نمره اثر</h4>
       <div class="kv"><span>اعتبار منبع</span><span>۳۰٪</span></div>
@@ -172,6 +174,30 @@ function renderSide(d) {
       <div class="note">${esc(d.source_note)}</div>
       <div class="note">${esc(d.brief.disclaimer)}</div>
     </section>`;
+}
+
+/* ------------------------------------------------------------------ track */
+function trackCard(t) {
+  t = t || {};
+  const pct = (v) => (v == null ? "—" : fa(v) + "٪");
+  const g = t.gold || {}, s = t.silver || {}, p = t.pressure || {};
+  if (!t.ready) {
+    return `<section class="card side-card">
+      <h4>سنجش دقت</h4>
+      <div class="kv"><span>روز ثبت‌شده</span><span>${fa(t.days ?? 0)}</span></div>
+      <div class="dim" style="font-size:11.5px;line-height:1.8">${esc(t.note || "در حال جمع‌آوری نمره‌ها.")}</div>
+    </section>`;
+  }
+  return `<section class="card side-card">
+    <h4>سنجش دقت</h4>
+    <div class="kv"><span>روز سنجیده‌شده</span><span>${fa(t.settled)}</span></div>
+    <div class="kv"><span>جهت درست طلا</span><span>${pct(g.rate)} از ${fa(g.judged ?? 0)}</span></div>
+    <div class="kv"><span>جهت درست نقره</span><span>${pct(s.rate)} از ${fa(s.judged ?? 0)}</span></div>
+    <div class="kv"><span>فشار روزانه</span><span>${pct(p.rate)} از ${fa(p.judged ?? 0)} روز</span></div>
+    <div class="kv"><span>همبستگی فشار و حرکت</span><span class="ltr">${p.corr_gold == null ? "—" : fa(p.corr_gold)}</span></div>
+    <div class="note">${esc(t.note || "")}</div>
+    <a class="note" href="/api/track" target="_blank" rel="noopener">داده خام سنجش</a>
+  </section>`;
 }
 
 /* ------------------------------------------------------------------- load */

@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import brief, jalali, market, score, sources, store, telegram
+from . import brief, jalali, market, score, sources, store, telegram, track
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
@@ -95,6 +95,13 @@ def build_snapshot() -> dict:
     event = next_event()
     summary = brief.build(items, clusters, market_data, event, vol)
 
+    try:
+        track.settle(market_data)
+        track.capture(items, market_data, summary.get("pressure"))
+        tracking = track.report()
+    except Exception:
+        tracking = {"ready": False, "settled": 0, "note": "سنجش دقت در دسترس نیست."}
+
     items_sorted = sorted(items, key=lambda i: -i["impact"])
     return {
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -109,6 +116,7 @@ def build_snapshot() -> dict:
         "market": market_data,
         "event": event,
         "volume": vol,
+        "track": tracking,
         "counts": {
             "total": len(items),
             "important": sum(1 for i in items if i["impact"] >= 65),
@@ -200,6 +208,12 @@ def cron_morning(test: int = 0):
         with _lock:
             _state["morning_day"] = today
     return result
+
+
+@app.get("/api/track")
+def track_report():
+    """How well the scores matched the next day's price move."""
+    return track.report()
 
 
 @app.get("/api/health")
