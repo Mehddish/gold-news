@@ -204,6 +204,21 @@ def send(text: str, chat: str | None = None, reply_to: int | None = None) -> dic
     return result
 
 
+def webhook_info() -> dict:
+    """What Telegram currently pushes to us. Read only."""
+    import json as _json
+    token, _ = credentials()
+    if not token:
+        return {"ok": False, "note": "TELEGRAM_BOT_TOKEN تنظیم نشده است."}
+    try:
+        with urllib.request.urlopen(
+                f"https://api.telegram.org/bot{token}/getWebhookInfo", timeout=15) as res:
+            data = _json.loads(res.read().decode("utf-8", "replace"))
+        return {"ok": bool(data.get("ok")), **(data.get("result") or {})}
+    except Exception as e:
+        return {"ok": False, "note": type(e).__name__}
+
+
 def set_webhook(url: str, secret: str) -> dict:
     """Ask Telegram to push channel messages to our server."""
     import json as _json

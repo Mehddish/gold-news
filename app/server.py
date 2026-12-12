@@ -179,15 +179,24 @@ async def telegram_webhook(request: Request):
     return {"ok": True}
 
 
+@app.get("/api/telegram/webhook-info")
+def telegram_webhook_info():
+    return telegram.webhook_info()
+
+
 @app.get("/api/cron/morning")
-def cron_morning():
-    """Call once a day at 08:00 Tehran time. Sends at most one digest per day."""
+def cron_morning(test: int = 0):
+    """Call once a day at 08:00 Tehran time. Sends at most one digest per day.
+
+    test=1 sends right now and does not use up today's morning slot.
+    """
     today = datetime.now(TEHRAN).date().isoformat()
-    with _lock:
-        if _state.get("morning_day") == today:
-            return {"ok": True, "skipped": True, "note": "امروز قبلاً ارسال شده است."}
+    if not test:
+        with _lock:
+            if _state.get("morning_day") == today:
+                return {"ok": True, "skipped": True, "note": "امروز قبلاً ارسال شده است."}
     result = telegram.send(telegram.compose(get_snapshot(force=True), html=True))
-    if result.get("ok"):
+    if result.get("ok") and not test:
         with _lock:
             _state["morning_day"] = today
     return result
